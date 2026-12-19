@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Гермес — Сетевой мессенджер</title>
+<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+  }
+  .container {
+    width: 100%;
+    max-width: 600px;
+    height: 90vh;
+    background: #fff;
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 20px;
+    text-align: center;
+  }
+  header h1 {
+    font-size: 24px;
+    letter-spacing: 3px;
+    margin-bottom: 5px;
+  }
+  header p {
+    font-size: 12px;
+    opacity: 0.9;
+  }
+  .screen {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    overflow-y: auto;
+  }
+  .hidden { display: none !important; }
+  
+  /* Экран подключения */
+  #connect-screen {
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+  }
+  .input-group {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .input-group label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #333;
+  }
+  .input-group input {
+    padding: 12px 16px;
+    border: 2px solid #e0e0e0;
+    border-radius: 10px;
+    font-size: 15px;
+    outline: none;
+    transition: border 0.3s;
+  }
+  .input-group input:focus {
+    border-color: #667eea;
+  }
+  .btn {
+    padding: 14px 28px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: transform 0.2s;
+    width: 100%;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: translateY(0); }
+  .btn-secondary {
+    background: #f0f0f0;
+    color: #333;
+  }
+  
+  /* Твой ID */
+  #your-id-box {
+    background: #f8f9fa;
+    padding: 16px;
+    border-radius: 10px;
+    text-align: center;
+    border: 2px dashed #667eea;
+  }
+  #your-id-box .label {
+    font-size: 12px;
+    color: #666;
+    margin-bottom: 8px;
+  }
+  #your-id {
+    font-size: 18px;
+    font-weight: bold;
+    color: #667eea;
+    font-family: monospace;
+    word-break: break-all;
+  }
+  .copy-btn {
+    margin-top: 10px;
+    padding: 8px 16px;
+    background: #667eea;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  
+  /* Статус */
+  #status {
+    padding: 10px;
+    text-align: center;
+    font-size: 13px;
+    border-radius: 8px;
+    margin: 10px 0;
+  }
+  #status.connected {
+    background: #d4edda;
+    color: #155724;
+  }
+  #status.disconnected {
+    background: #f8d7da;
+    color: #721c24;
+  }
+  #status.waiting {
+    background: #fff3cd;
+    color: #856404;
+  }
+  
+  /* Чат */
+  #chat-screen {
+    padding: 0;
+  }
+  #chat-header {
+    padding: 16px 20px;
+    background: #f8f9fa;
+    border-bottom: 1px solid #e0e0e0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  #chat-header .peer-info {
+    font-size: 14px;
+    color: #666;
+  }
+  #chat-header .peer-name {
+    font-weight: bold;
+    color: #333;
+  }
+  #messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .message {
+    max-width: 75%;
+    padding: 12px 16px;
+    border-radius: 18px;
+    word-wrap: break-word;
+    animation: slideIn 0.3s ease;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .message.me {
+    align-self: flex-end;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-bottom-right-radius: 4px;
+  }
+  .message.other {
+    align-self: flex-start;
+    background: #f0f0f0;
+    color: #333;
+    border-bottom-left-radius: 4px;
+  }
+  .message.system {
+    align-self: center;
+    background: #fff3cd;
+    color: #856404;
+    font-size: 13px;
+    padding: 8px 16px;
+    border-radius: 20px;
+  }
+  .message .meta {
+    font-size: 11px;
+    opacity: 0.7;
+    margin-top: 5px;
+  }
+  .message.me .meta { text-align: right; }
+  
+  #input-area {
+    display: flex;
+    padding: 15px;
+    gap: 10px;
+    background: #f8f9fa;
+    border-top: 1px solid #e0e0e0;
+  }
+  #input-area input {
+    flex: 1;
+    padding: 12px 18px;
+    border: 2px solid #e0e0e0;
+    border-radius: 25px;
+    font-size: 15px;
+    outline: none;
+  }
+  #input-area input:focus { border-color: #667eea; }
+  #input-area button {
+    padding: 12px 24px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    border-radius: 25px;
+    font-size: 18px;
+    cursor: pointer;
+  }
+  
+  /* Список подключений */
+  .connections {
+    margin-top: 20px;
+    padding: 16px;
+    background: #f8f9fa;
+    border-radius: 10px;
+  }
+  .connections h3 {
+    font-size: 14px;
+    margin-bottom: 10px;
+    color: #666;
+  }
+  .connection-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px;
+    background: white;
+    border-radius: 8px;
+    margin-bottom: 8px;
+  }
+  .connection-item .name {
+    font-weight: 600;
+    color: #333;
+  }
+  .connection-item .id {
+    font-size: 12px;
+    color: #999;
+    font-family: monospace;
+  }
+  .connection-item button {
+    padding: 6px 12px;
+    background: #667eea;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🪶 ГЕРМЕС</h1>
+      <p>Сетевой мессенджер</p>
+    </header>
+
+    <!-- Экран подключения -->
+    <div id="connect-screen" class="screen">
+      <div class="input-group">
+        <label>Твоё имя</label>
+        <input type="text" id="username" placeholder="Введи имя" maxlength="20">
+      </div>
+      
+      <button class="btn" onclick="createPeer()">Создать аккаунт</button>
+      
+      <div id="your-id-box" class="hidden">
+        <div class="label">Твой ID (поделись с друзьями):</div>
+        <div id="your-id"></div>
+        <button class="copy-btn" onclick="copyId()">📋 Копировать</button>
+      </div>
+      
+      <div class="input-group" style="margin-top: 20px;">
+        <label>Подключиться к другу</label>
+        <input type="text" id="peer-id" placeholder="Вставь ID друга">
+      </div>
+      
+      <button class="btn btn-secondary" onclick="connectToPeer()">Подключиться</button>
+      
+      <div id="status" class="hidden"></div>
+      
+      <div class="connections" id="connections-list" style="display:none;">
+        <h3>Подключённые друзья:</h3>
+        <div id="connections"></div>
+      </div>
+    </div>
+
+    <!-- Экран чата -->
+    <div id="chat-screen" class="screen hidden">
+      <div id="chat-header">
+        <div>
+          <div class="peer-name" id="chat-peer-name">Чат</div>
+          <div class="peer-info" id="chat-peer-id"></div>
+        </div>
+        <button class="btn btn-secondary" style="width:auto;padding:8px 16px;font-size:13px;" onclick="backToConnect()">← Назад</button>
+      </div>
+      <div id="messages"></div>
+      <div id="input-area">
+        <input type="text" id="messageInput" placeholder="Напишите сообщение..." autocomplete="off">
+        <button onclick="sendMessage()">➤</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  let peer = null;
+  let myUsername = '';
+  let myId = '';
+  let connections = {}; // peerId -> { conn, username }
+  let activeChat = null; // текущий активный чат (peerId)
+
+  function createPeer() {
+    const username = document.getElementById('username').value.trim();
+    if (!username) {
+      alert('Введи имя!');
+      return;
+    }
+    myUsername = username;
+    
+    // Создаём Peer с уникальным ID
+    peer = new Peer();
+    
+    peer.on('open', (id) => {
+      myId = id;
+      document.getElementById('your-id').textContent = id;
+      document.getElementById('your-id-box').classList.remove('hidden');
+      showStatus('Готов к подключениям!', 'connected');
+    });
+    
+    peer.on('connection', (conn) => {
+      handleConnection(conn);
+    });
+    
+    peer.on('error', (err) => {
+      showStatus('Ошибка: ' + err.type, 'disconnected');
+    });
+  }
+
+  function connectToPeer() {
+    const peerId = document.getElementById('peer-id').value.trim();
+    if (!peerId) {
+      alert('Введи ID друга!');
+      return;
+    }
+    if (!peer) {
+      alert('Сначала создай аккаунт!');
+      return;
+    }
+    
+    showStatus('Подключаюсь...', 'waiting');
+    const conn = peer.connect(peerId, { metadata: { username: myUsername } });
+    handleConnection(conn);
+  }
+
+  function handleConnection(conn) {
+    conn.on('open', () => {
+      const peerUsername = conn.metadata?.username || 'Друг';
+      connections[conn.peer] = { conn, username: peerUsername };
+      
+      showStatus(`Подключён к ${peerUsername}!`, 'connected');
+      updateConnectionsList();
+      
+      // Отправляем своё имя
+      conn.send({ type: 'hello', username: myUsername });
+      
+      // Автоматически открываем чат
+      openChat(conn.peer);
+    });
+    
+    conn.on('data', (data) => {
+      if (data.type === 'hello') {
+        connections[conn.peer].username = data.username;
+        updateConnectionsList();
+      } else if (data.type === 'message') {
+        addMessage(data, conn.peer);
+        
+        // Если это активный чат, показываем сразу
+        if (activeChat === conn.peer) {
+          // уже добавлено
+        } else {
+          // Иначе можно показать уведомление
+          console.log(`Новое сообщение от ${connections[conn.peer].username}`);
+        }
+      }
+    });
+    
+    conn.on('close', () => {
+      delete connections[conn.peer];
+      showStatus(`${connections[conn.peer]?.username || 'Друг'} отключился`, 'disconnected');
+      updateConnectionsList();
+      
+      if (activeChat === conn.peer) {
+        backToConnect();
+      }
+    });
+  }
+
+  function openChat(peerId) {
+    activeChat = peerId;
+    const conn = connections[peerId];
+    if (!conn) return;
+    
+    document.getElementById('connect-screen').classList.add('hidden');
+    document.getElementById('chat-screen').classList.remove('hidden');
+    document.getElementById('chat-peer-name').textContent = conn.username;
+    document.getElementById('chat-peer-id').textContent = peerId;
+    document.getElementById('messages').innerHTML = '';
+    
+    addMessage({
+      type: 'system',
+      text: `Чат с ${conn.username} начат`,
+      time: Date.now()
+    });
+  }
+
+  function backToConnect() {
+    activeChat = null;
+    document.getElementById('chat-screen').classList.add('hidden');
+    document.getElementById('connect-screen').classList.remove('hidden');
+  }
+
+  function sendMessage() {
+    const input = document.getElementById('messageInput');
+    const text = input.value.trim();
+    if (!text || !activeChat) return;
+    
+    const conn = connections[activeChat];
+    if (!conn) return;
+    
+    const message = {
+      type: 'message',
+      username: myUsername,
+      text: text,
+      time: Date.now()
+    };
+    
+    conn.conn.send(message);
+    addMessage(message, activeChat);
+    input.value = '';
+    input.focus();
+  }
+
+  function addMessage(msg, peerId) {
+    // Если это не активный чат, не показываем
+    if (activeChat && peerId !== activeChat) return;
+    
+    const messagesDiv = document.getElementById('messages');
+    const div = document.createElement('div');
+    div.className = 'message';
+    
+    if (msg.type === 'system') {
+      div.classList.add('system');
+      div.textContent = msg.text;
+    } else {
+      const isMe = msg.username === myUsername;
+      div.classList.add(isMe ? 'me' : 'other');
+      
+      const textDiv = document.createElement('div');
+      textDiv.textContent = msg.text;
+      div.appendChild(textDiv);
+      
+      const metaDiv = document.createElement('div');
+      metaDiv.className = 'meta';
+      metaDiv.textContent = new Date(msg.time).toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'});
+      div.appendChild(metaDiv);
+    }
+    
+    messagesDiv.appendChild(div);
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+  }
+
+  function updateConnectionsList() {
+    const list = document.getElementById('connections');
+    const container = document.getElementById('connections-list');
+    
+    if (Object.keys(connections).length === 0) {
+      container.style.display = 'none';
+      return;
+    }
+    
+    container.style.display = 'block';
+    list.innerHTML = '';
+    
+    for (const [peerId, data] of Object.entries(connections)) {
+      const item = document.createElement('div');
+      item.className = 'connection-item';
+      item.innerHTML = `
+        <div>
+          <div class="name">${data.username}</div>
+          <div class="id">${peerId}</div>
+        </div>
+        <button onclick="openChat('${peerId}')">Чат</button>
+      `;
+      list.appendChild(item);
+    }
+  }
+
+  function copyId() {
+    const id = document.getElementById('your-id').textContent;
+    navigator.clipboard.writeText(id).then(() => {
+      alert('ID скопирован!');
+    });
+  }
+
+  function showStatus(text, type) {
+    const status = document.getElementById('status');
+    status.textContent = text;
+    status.className = type;
+    status.classList.remove('hidden');
+    
+    if (type === 'connected') {
+      setTimeout(() => status.classList.add('hidden'), 3000);
+    }
+  }
+
+  // Отправка по Enter
+  document.getElementById('messageInput').addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') sendMessage();
+  });
+
+  document.getElementById('peer-id').addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') connectToPeer();
+  });
+
+  document.getElementById('username').addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') createPeer();
+  });
+</script>
+</body>
+</html>
