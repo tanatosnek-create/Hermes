@@ -3,8 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Гермес — Сетевой мессенджер</title>
-<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+<title>Гермес — Сетевой мессенджер (uPeerJS)</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
@@ -33,15 +32,8 @@
     padding: 20px;
     text-align: center;
   }
-  header h1 {
-    font-size: 24px;
-    letter-spacing: 3px;
-    margin-bottom: 5px;
-  }
-  header p {
-    font-size: 12px;
-    opacity: 0.9;
-  }
+  header h1 { font-size: 24px; letter-spacing: 3px; margin-bottom: 5px; }
+  header p { font-size: 12px; opacity: 0.9; }
   .screen {
     flex: 1;
     display: flex;
@@ -51,22 +43,9 @@
   }
   .hidden { display: none !important; }
 
-  #connect-screen {
-    justify-content: center;
-    align-items: center;
-    gap: 16px;
-  }
-  .input-group {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .input-group label {
-    font-size: 14px;
-    font-weight: 600;
-    color: #333;
-  }
+  #connect-screen { justify-content: center; align-items: center; gap: 16px; }
+  .input-group { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+  .input-group label { font-size: 14px; font-weight: 600; color: #333; }
   .input-group input {
     padding: 12px 16px;
     border: 2px solid #e0e0e0;
@@ -92,10 +71,7 @@
   .btn:hover:not(:disabled) { transform: translateY(-2px); }
   .btn:active:not(:disabled) { transform: translateY(0); }
   .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-  .btn-secondary {
-    background: #f0f0f0;
-    color: #333;
-  }
+  .btn-secondary { background: #f0f0f0; color: #333; }
 
   #your-id-box {
     background: #f8f9fa;
@@ -105,11 +81,7 @@
     border: 2px dashed #667eea;
     width: 100%;
   }
-  #your-id-box .label {
-    font-size: 12px;
-    color: #666;
-    margin-bottom: 8px;
-  }
+  #your-id-box .label { font-size: 12px; color: #666; margin-bottom: 8px; }
   #your-id {
     font-size: 18px;
     font-weight: bold;
@@ -191,11 +163,7 @@
     padding: 8px 16px;
     border-radius: 20px;
   }
-  .message .meta {
-    font-size: 11px;
-    opacity: 0.7;
-    margin-top: 5px;
-  }
+  .message .meta { font-size: 11px; opacity: 0.7; margin-top: 5px; }
   .message.me .meta { text-align: right; }
 
   #input-area {
@@ -231,11 +199,7 @@
     border-radius: 10px;
     width: 100%;
   }
-  .connections h3 {
-    font-size: 14px;
-    margin-bottom: 10px;
-    color: #666;
-  }
+  .connections h3 { font-size: 14px; margin-bottom: 10px; color: #666; }
   .connection-item {
     display: flex;
     justify-content: space-between;
@@ -277,41 +241,13 @@
     border-radius: 12px;
     font-weight: bold;
   }
-
-  details.server-settings {
-    width: 100%;
-    font-size: 13px;
-    color: #555;
-    background: #f8f9fa;
-    padding: 10px 14px;
-    border-radius: 10px;
-  }
-  details.server-settings summary {
-    cursor: pointer;
-    font-weight: 600;
-    color: #667eea;
-  }
-  .server-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin-top: 10px;
-  }
-  .server-grid input {
-    padding: 8px 10px;
-    border: 1px solid #ddd;
-    border-radius: 6px;
-    font-size: 13px;
-    width: 100%;
-  }
-  .server-grid .full { grid-column: 1 / -1; }
 </style>
 </head>
 <body>
   <div class="container">
     <header>
       <h1>🪶 ГЕРМЕС</h1>
-      <p>Сетевой мессенджер</p>
+      <p>Сетевой мессенджер (uPeerJS)</p>
     </header>
 
     <!-- Экран подключения -->
@@ -342,19 +278,6 @@
         <h3>Подключённые друзья:</h3>
         <div id="connections"></div>
       </div>
-
-      <details class="server-settings">
-        <summary>⚙️ Настройки сервера (если ошибка server-error)</summary>
-        <div class="server-grid">
-          <input type="text" id="srv-host" placeholder="Хост (0.peerjs.com)" class="full">
-          <input type="number" id="srv-port" placeholder="Порт (443)" value="443">
-          <input type="text" id="srv-path" placeholder="Путь (/)" value="/">
-          <label style="display:flex;align-items:center;gap:6px;font-size:13px;">
-            <input type="checkbox" id="srv-secure" checked> HTTPS/WSS
-          </label>
-          <button class="btn btn-secondary" style="padding:8px;font-size:13px;" onclick="saveServerSettings()">Сохранить</button>
-        </div>
-      </details>
     </div>
 
     <!-- Экран чата -->
@@ -374,25 +297,8 @@
     </div>
   </div>
 
-<script>
-  const DEFAULT_SERVER = {
-    host: '0.peerjs.com',
-    port: 443,
-    path: '/',
-    secure: true,
-    key: 'peerjs'
-  };
-
-  const ICE_SERVERS = [
-    { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:stun1.l.google.com:19302' },
-    { urls: 'stun:global.stun.twilio.com:3478' },
-    {
-      urls: 'turn:openrelay.metered.ca:80',
-      username: 'openrelayproject',
-      credential: 'openrelayproject'
-    }
-  ];
+<script type="module">
+  import { Peer } from 'https://cdn.jsdelivr.net/npm/upeerjs/+esm';
 
   let peer = null;
   let myUsername = '';
@@ -401,43 +307,11 @@
   let chatHistory = {};   // peerId -> [messages]
   let activeChat = null;
 
-  // Загрузка настроек сервера из localStorage
-  function loadServerSettings() {
-    try {
-      const saved = JSON.parse(localStorage.getItem('hermes_server') || 'null');
-      if (saved && saved.host) return { ...DEFAULT_SERVER, ...saved };
-    } catch (e) {}
-    return { ...DEFAULT_SERVER };
+  function generateId() {
+    return 'hermes-' + Math.random().toString(36).substring(2, 10) + Date.now().toString(36).slice(-4);
   }
 
-  let serverConfig = loadServerSettings();
-
-  // Заполняем поля настроек
-  window.addEventListener('DOMContentLoaded', () => {
-    document.getElementById('srv-host').value = serverConfig.host;
-    document.getElementById('srv-port').value = serverConfig.port;
-    document.getElementById('srv-path').value = serverConfig.path;
-    document.getElementById('srv-secure').checked = !!serverConfig.secure;
-  });
-
-  function saveServerSettings() {
-    const host = document.getElementById('srv-host').value.trim() || DEFAULT_SERVER.host;
-    const port = parseInt(document.getElementById('srv-port').value, 10) || 443;
-    const path = document.getElementById('srv-path').value.trim() || '/';
-    const secure = document.getElementById('srv-secure').checked;
-
-    serverConfig = { host, port, path, secure, key: 'peerjs' };
-    localStorage.setItem('hermes_server', JSON.stringify(serverConfig));
-
-    // Если peer уже был создан и не открыт — пересоздадим
-    if (peer && !myId) {
-      peer.destroy();
-      peer = null;
-    }
-    showStatus('Настройки сервера сохранены', 'connected');
-  }
-
-  function createPeer(attempt = 1) {
+  function createPeer() {
     const username = document.getElementById('username').value.trim();
     if (!username) {
       alert('Введи имя!');
@@ -447,51 +321,53 @@
 
     const btn = document.getElementById('create-btn');
     btn.disabled = true;
-    btn.textContent = 'Подключение к серверу...';
-    showStatus(`Подключение к серверу (попытка ${attempt}/4)...`, 'waiting');
+    btn.textContent = 'Подключение к брокеру...';
+    showStatus('Подключение к MQTT-брокеру...', 'waiting');
 
-    if (peer) {
-      try { peer.destroy(); } catch (e) {}
-    }
+    myId = generateId();
 
-    peer = new Peer({
-      host: serverConfig.host,
-      port: serverConfig.port,
-      path: serverConfig.path,
-      secure: serverConfig.secure,
-      key: serverConfig.key || 'peerjs',
-      config: { iceServers: ICE_SERVERS },
-      debug: 1
+    peer = new Peer(myId, {
+      securityKey: 'hermes-secret-key-2024',
+      debug: false
     });
 
-    peer.on('open', (id) => {
-      myId = id;
-      document.getElementById('your-id').textContent = id;
+    peer.on('open', () => {
+      document.getElementById('your-id').textContent = myId;
       document.getElementById('your-id-box').classList.remove('hidden');
       btn.disabled = false;
       btn.textContent = 'Создать аккаунт';
       showStatus('Готов к подключениям!', 'connected');
     });
 
-    peer.on('connection', (conn) => {
-      handleConnection(conn);
+    // Входящее подключение от другого пользователя
+    peer.on('dataConnection', ({ peerId, conn }) => {
+      const peerUsername = 'Друг';
+
+      connections[peerId] = { conn, username: peerUsername, unread: 0 };
+      if (!chatHistory[peerId]) {
+        chatHistory[peerId] = [{
+          type: 'system',
+          text: `Чат с ${peerUsername} начат`,
+          time: Date.now()
+        }];
+      }
+
+      setupConnectionHandlers(conn, peerId);
+      showStatus(`Подключён к ${peerUsername}!`, 'connected');
+      updateConnectionsList();
+
+      // Отправляем своё имя
+      conn.send({ type: 'hello', username: myUsername });
     });
 
     peer.on('error', (err) => {
       console.error('Peer error:', err);
-      const retryable = ['server-error', 'network', 'socket-error', 'socket-closed'].includes(err.type);
-
-      if (retryable && attempt < 4) {
-        const delay = attempt * 2000;
-        showStatus(`Ошибка сервера (${err.type}). Повтор через ${delay/1000} сек...`, 'waiting');
-        setTimeout(() => createPeer(attempt + 1), delay);
-        return;
-      }
-
       btn.disabled = false;
       btn.textContent = 'Создать аккаунт';
-      showStatus('Ошибка: ' + err.type + '. Проверь настройки сервера или попробуй позже.', 'disconnected');
+      showStatus('Ошибка: ' + (err.type || err.message || 'неизвестно'), 'disconnected');
     });
+
+    peer.start();
   }
 
   function connectToPeer() {
@@ -510,76 +386,68 @@
     }
 
     showStatus('Подключаюсь...', 'waiting');
-    const conn = peer.connect(peerId, {
-      metadata: { username: myUsername },
-      reliable: true
-    });
-    handleConnection(conn);
+
+    const conn = peer.connect(peerId);
+    connections[peerId] = { conn, username: 'Друг', unread: 0 };
+    if (!chatHistory[peerId]) {
+      chatHistory[peerId] = [{
+        type: 'system',
+        text: `Чат с Другом начат`,
+        time: Date.now()
+      }];
+    }
+
+    setupConnectionHandlers(conn, peerId);
+    updateConnectionsList();
+    showStatus(`Подключён к Другу!`, 'connected');
+
+    // Отправляем своё имя
+    conn.send({ type: 'hello', username: myUsername });
   }
 
-  function handleConnection(conn) {
+  function setupConnectionHandlers(conn, peerId) {
     conn.on('open', () => {
-      const peerUsername = conn.metadata?.username || 'Друг';
-      connections[conn.peer] = { conn, username: peerUsername, unread: 0 };
-
-      if (!chatHistory[conn.peer]) {
-        chatHistory[conn.peer] = [{
-          type: 'system',
-          text: `Чат с ${peerUsername} начат`,
-          time: Date.now()
-        }];
-      }
-
-      showStatus(`Подключён к ${peerUsername}!`, 'connected');
-      updateConnectionsList();
-
-      // Отправляем своё имя
-      conn.send({ type: 'hello', username: myUsername });
-
-      // Если сейчас нет открытого чата — открываем этот
-      if (!activeChat) {
-        openChat(conn.peer);
-      }
+      // Соединение открыто
     });
 
     conn.on('data', (data) => {
       if (!data || !data.type) return;
 
       if (data.type === 'hello') {
-        if (connections[conn.peer]) {
-          connections[conn.peer].username = data.username || 'Друг';
+        if (connections[peerId]) {
+          connections[peerId].username = data.username || 'Друг';
           updateConnectionsList();
-          if (activeChat === conn.peer) {
-            document.getElementById('chat-peer-name').textContent = connections[conn.peer].username;
+          if (activeChat === peerId) {
+            document.getElementById('chat-peer-name').textContent = connections[peerId].username;
           }
         }
       } else if (data.type === 'message') {
-        if (!chatHistory[conn.peer]) chatHistory[conn.peer] = [];
-        chatHistory[conn.peer].push(data);
+        if (!chatHistory[peerId]) chatHistory[peerId] = [];
+        chatHistory[peerId].push(data);
 
-        if (activeChat === conn.peer) {
-          addMessage(data, conn.peer);
-        } else if (connections[conn.peer]) {
-          connections[conn.peer].unread = (connections[conn.peer].unread || 0) + 1;
+        if (activeChat === peerId) {
+          addMessage(data, peerId);
+        } else if (connections[peerId]) {
+          connections[peerId].unread = (connections[peerId].unread || 0) + 1;
           updateConnectionsList();
         }
       }
     });
 
     conn.on('close', () => {
-      const peerName = connections[conn.peer]?.username || 'Друг';
-      delete connections[conn.peer];
+      const peerName = connections[peerId]?.username || 'Друг';
+      delete connections[peerId];
       showStatus(`${peerName} отключился`, 'disconnected');
       updateConnectionsList();
 
-      if (activeChat === conn.peer) {
+      if (activeChat === peerId) {
         backToConnect();
       }
     });
 
     conn.on('error', (err) => {
       console.error('Connection error:', err);
-      showStatus('Ошибка соединения: ' + err.type, 'disconnected');
+      showStatus('Ошибка соединения', 'disconnected');
     });
   }
 
@@ -618,7 +486,7 @@
     if (!text || !activeChat) return;
 
     const data = connections[activeChat];
-    if (!data || !data.conn.open) {
+    if (!data || !data.conn) {
       showStatus('Соединение закрыто', 'disconnected');
       return;
     }
@@ -725,7 +593,6 @@
     navigator.clipboard.writeText(id).then(() => {
       alert('ID скопирован!');
     }).catch(() => {
-      // fallback для старых браузеров
       const ta = document.createElement('textarea');
       ta.value = id;
       document.body.appendChild(ta);
@@ -747,6 +614,15 @@
     }
   }
 
+  // Глобальные функции для onclick
+  window.createPeer = createPeer;
+  window.connectToPeer = connectToPeer;
+  window.sendMessage = sendMessage;
+  window.backToConnect = backToConnect;
+  window.copyId = copyId;
+  window.openChat = openChat;
+
+  // Обработчики Enter
   document.getElementById('messageInput').addEventListener('keypress', (e) => {
     if (e.key === 'Enter') sendMessage();
   });
